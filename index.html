@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMXXVV</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Oswald:wght@600;700&family=Rubik+Mono+One&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: '#5e5e5e',
+            ink: '#0a0a0a',
+            paper: '#ffffff',
+            crimson: '#961b1b'
+          },
+          fontFamily: {
+            display: ['"Oswald"', 'sans-serif'],
+            stamp: ['"Rubik Mono One"', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --rot-hero: -1.6deg;
+      --rot-form: 1.9deg;
+      --rot-art: -2.2deg;
+      --rot-board: 0.7deg;
+      --rot-notes: -1.8deg;
+      --rot-footer: 1.2deg;
+      --accent-shift: 0deg;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #5e5e5e;
+      color: #0a0a0a;
+      font-family: 'IBM Plex Mono', monospace;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Тонкая бумага и зерно оттиска */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.08;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    }
+
+    /* Рваные архаичные контуры (SVG clip-path) */
+    .clip-torn-a {
+      clip-path: polygon(0% 3%, 14% 0%, 31% 4%, 56% 1%, 79% 5%, 97% 1%, 100% 24%, 98% 58%, 100% 94%, 84% 99%, 62% 95%, 38% 100%, 16% 96%, 2% 99%, 0% 66%);
+    }
+    .clip-torn-b {
+      clip-path: polygon(2% 2%, 23% 5%, 47% 0%, 73% 4%, 99% 1%, 97% 37%, 100% 72%, 96% 98%, 71% 95%, 44% 100%, 19% 96%, 0% 99%, 3% 54%);
+    }
+    .clip-fracture {
+      clip-path: polygon(0% 6%, 28% 0%, 61% 7%, 100% 0%, 95% 49%, 100% 95%, 68% 100%, 34% 94%, 0% 99%, 4% 52%);
+    }
+    .clip-window {
+      clip-path: polygon(4% 4%, 96% 0%, 100% 32%, 95% 97%, 38% 100%, 0% 93%, 3% 41%);
+    }
+    .clip-strip {
+      clip-path: polygon(0% 12%, 100% 0%, 98% 88%, 2% 100%);
+    }
+
+    /* Перекрывающиеся листы с ручным наклоном */
+    .sheet {
+      position: relative;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      filter: drop-shadow(9px 11px 0px #0a0a0a);
+    }
+    .sheet-red {
+      filter: drop-shadow(10px 12px 0px #961b1b);
+    }
+    .sheet:hover {
+      transform: rotate(0deg) translateY(-3px) !important;
+      z-index: 30;
+    }
+
+    .rot-hero { transform: rotate(var(--rot-hero)); }
+    .rot-form { transform: rotate(var(--rot-form)); }
+    .rot-art { transform: rotate(var(--rot-art)); }
+    .rot-board { transform: rotate(var(--rot-board)); }
+    .rot-notes { transform: rotate(var(--rot-notes)); }
+    .rot-footer { transform: rotate(var(--rot-footer)); }
+
+    /* Штамп-зачёркивание */
+    .stamped-done {
+      text-decoration: line-through;
+      text-decoration-color: #961b1b;
+      text-decoration-thickness: 5px;
+      color: #5e5e5e;
+    }
+
+    /* Кастомный квадратно-рваный чекбокс */
+    .ink-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border: 3px solid #0a0a0a;
+      background: #ffffff;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-content: center;
+      transform: rotate(-3deg);
+    }
+    .ink-check:checked {
+      background: #961b1b;
+      transform: rotate(4deg);
+    }
+    .ink-check:checked::after {
+      content: "✕";
+      color: #ffffff;
+      font-family: 'Rubik Mono One', sans-serif;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    /* Штриховые поля ввода */
+    .ink-field {
+      border: 3px solid #0a0a0a;
+      background: #ffffff;
+      color: #0a0a0a;
+      outline: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .ink-field:focus {
+      background: #fff5f5;
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 #961b1b;
+    }
+
+    .engraving-tile {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .engraving-tile:hover {
+      transform: scale(1.04) rotate(calc(var(--accent-shift) * 0.4));
+    }
+
+    .toast-ink {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      background: #0a0a0a;
+      color: #ffffff;
+      border-left: 8px solid #961b1b;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      box-shadow: 6px 6px 0 #961b1b;
+      opacity: 0;
+      transform: translateY(14px) rotate(-2deg);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast-ink.show {
+      opacity: 1;
+      transform: translateY(0) rotate(-1.5deg);
+    }
+  </style>
+</head>
+<body class="px-3 py-6 sm:px-7 sm:py-10">
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div id="toast" class="toast-ink" role="status" aria-live="polite"></div>
+
+  <main class="max-w-6xl mx-auto relative">
+
+    <!-- ШАПКА: НАЕЗЖАЮЩИЕ ЛИСТЫ + ШТАМП @imxxvv -->
+    <header class="relative mb-6 sm:mb-8">
+      <div class="sheet rot-hero clip-torn-a bg-paper border-[3px] border-ink p-5 sm:p-8 relative z-10">
+        <!-- Красная рваная врезка справа -->
+        <div class="hidden md:block absolute -top-2 right-6 w-36 h-full bg-crimson clip-strip opacity-95 pointer-events-none"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 relative z-10">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="bg-ink text-paper font-stamp text-xs sm:text-sm px-3 py-1 -rotate-2 inline-block">
+              @imxxvv
+            </span>
+            <span class="bg-crimson text-paper font-mono text-[11px] font-bold uppercase px-2.5 py-1 rotate-1 inline-block">
+              ОТТИСК №09 // АРХАИКА
+            </span>
+          </div>
+
+          <button id="shuffle-btn" type="button"
+            class="clip-fracture bg-ink hover:bg-crimson text-paper font-display font-bold uppercase tracking-widest text-sm px-4 py-2 cursor-pointer transition-colors">
+            ↻ ПЕРЕТАСОВАТЬ РАЗВОРОТ
+          </button>
+        </div>
+
+        <div class="mt-4 sm:mt-5 relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="relative">
+            <h1 class="font-display font-bold uppercase text-ink leading-[0.82] tracking-tighter text-5xl sm:text-7xl md:text-8xl">
+              IMXXVV
+            </h1>
+          </div>
+
+          <!-- Счётчики-вырезки -->
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="clip-window bg-ink text-paper px-4 py-2 -rotate-2">
+              <div class="text-[10px] uppercase tracking-widest opacity-75">ЗАДАЧ</div>
+              <div id="count-all" class="font-display text-3xl font-bold leading-none">0</div>
+            </div>
+            <div class="clip-window bg-crimson text-paper px-4 py-2 rotate-2">
+              <div class="text-[10px] uppercase tracking-widest opacity-85">СНЯТО</div>
+              <div id="count-done" class="font-display text-3xl font-bold leading-none">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- РАЗВОРОТ 1: ФОРМА + ГЕНЕРАТИВНЫЕ ЛИНОГРАВЮРЫ (ПЕРЕКРЫТИЕ) -->
+    <section class="relative flex flex-col lg:flex-row items-stretch gap-5 lg:gap-0 mb-8">
+      <!-- Левый лист: форма добавления -->
+      <div class="sheet rot-form clip-torn-b bg-paper border-[3px] border-ink p-5 sm:p-7 lg:w-[54%] z-20">
+        <div class="flex items-center justify-between mb-4">
+          <span class="font-stamp text-xs sm:text-sm bg-ink text-paper px-2.5 py-1 -rotate-1">
+            НОВЫЙ ШТРИХ
+          </span>
+          <span class="font-mono text-[11px] font-bold text-crimson uppercase">
+            @imxxvv · лист А
+          </span>
+        </div>
+
+        <form id="task-form" class="space-y-3.5">
+          <div>
+            <label for="task-title" class="block text-[11px] font-bold uppercase tracking-wider mb-1">
+              Суть дела
+            </label>
+            <input id="task-title" type="text" required placeholder="Например: дописать этюд или купить тушь…"
+              class="ink-field clip-window w-full px-3.5 py-2.5 text-sm font-mono" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="task-tag" class="block text-[11px] font-bold uppercase tracking-wider mb-1">
+                Метка / канал
+              </label>
+              <select id="task-tag" class="ink-field clip-window w-full px-3 py-2.5 text-xs font-bold uppercase">
+                <option value="МФТИ">МФТИ</option>
+                <option value="КНИГИ">КНИГИ</option>
+                <option value="ПРОЕКТЫ">ПРОЕКТЫ</option>
+                <option value="ЖИЗНЬ">ЖИЗНЬ</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit"
+                class="clip-fracture w-full bg-crimson hover:bg-ink text-paper font-display text-lg font-bold uppercase tracking-wider py-2.5 px-4 cursor-pointer transition-colors">
+                + ВПЕЧАТАТЬ
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Правый перекрывающий лист: галерея SVG-линогравюр в духе референса -->
+      <div class="sheet sheet-red rot-art clip-fracture bg-ink text-paper p-5 sm:p-6 lg:w-[52%] lg:-ml-8 lg:mt-6 z-10 flex flex-col justify-between gap-4">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-paper/80">
+            ГРАВЮРЫ / КЛИКНИ ДЛЯ ШТАМПА
+          </span>
+          <span class="bg-crimson text-paper font-stamp text-[10px] px-2 py-0.5 rotate-2">@imxxvv</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <!-- 1. Силуэт / взгляд (ч/б) -->
+          <div class="engraving-tile clip-window bg-paper p-1.5" data-stamp="ВЗГЛЯД ТУШИ" title="Вставить штамп в черновик">
+            <svg viewBox="0 0 120 120" class="w-full h-24 sm:h-28 block">
+              <rect width="120" height="120" fill="#fff"/>
+              <path d="M8 95 C25 32, 68 12, 112 24 L104 112 L10 110 Z" fill="#0a0a0a"/>
+              <path d="M26 56 Q62 28 96 58 Q62 88 26 56 Z" fill="#fff"/>
+              <circle cx="63" cy="57" r="17" fill="#0a0a0a"/>
+              <path d="M16 96 L108 82 M20 104 L112 96" stroke="#fff" stroke-width="4"/>
+            </svg>
+          </div>
+
+          <!-- 2. Чайник и растение (красно-чёрный оттиск) -->
+          <div class="engraving-tile clip-torn-a bg-crimson p-1.5" title="Гравюра: чайник и ветка">
+            <svg viewBox="0 0 120 120" class="w-full h-24 sm:h-28 block">
+              <rect width="120" height="120" fill="#961b1b"/>
+              <rect x="10" y="12" width="100" height="96" fill="#0a0a0a"/>
+              <path d="M36 92 L32 48 M32 62 L18 52 M34 72 L52 60" stroke="#fff" stroke-width="5" stroke-linecap="square"/>
+              <ellipse cx="78" cy="78" rx="22" ry="15" fill="#fff"/>
+              <path d="M98 72 L112 62 L106 84 Z" fill="#fff"/>
+              <path d="M62 63 Q78 46 94 63" stroke="#961b1b" stroke-width="5" fill="none"/>
+            </svg>
+          </div>
+
+          <!-- 3. Книга и рваная каллиграфия -->
+          <div class="engraving-tile clip-torn-b bg-paper p-1.5" data-stamp="КНИГА / ГОЛОД" title="Вставить штамп в черновик">
+            <svg viewBox="0 0 120 120" class="w-full h-24 sm:h-28 block">
+              <rect width="120" height="120" fill="#fff"/>
+              <polygon points="10,18 60,32 110,14 106,102 60,88 14,104" fill="#0a0a0a"/>
+              <line x1="60" y1="30" x2="60" y2="94" stroke="#961b1b" stroke-width="6"/>
+              <path d="M22 46 L50 52 M22 60 L48 66 M70 50 L98 42 M72 64 L96 58" stroke="#fff" stroke-width="4"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РАЗВОРОТ 2: ДОСКА ЗАДАЧ (РВАНЫЙ СПИСОК + ФИЛЬТРЫ) -->
+    <section class="sheet rot-board clip-torn-a bg-paper border-[3px] border-ink p-5 sm:p-8 mb-8 z-20">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b-[3px] border-ink">
+        <div class="flex items-baseline gap-3 flex-wrap">
+          <h2 class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-tight leading-none">
+            список дел
+          </h2>
+          <span class="bg-crimson text-paper font-mono text-[11px] font-bold uppercase px-2 py-0.5 -rotate-2">
+            @imxxvv
+          </span>
+        </div>
+
+        <!-- Фильтры -->
+        <div id="filters" class="flex flex-wrap gap-1.5">
+          <button data-filter="ALL" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-crimson text-paper cursor-pointer">ВСЕ</button>
+          <button data-filter="OPEN" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">ЖИВЫЕ</button>
+          <button data-filter="DONE" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">СНЯТЫЕ</button>
+          <button data-filter="МФТИ" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">МФТИ</button>
+          <button data-filter="КНИГИ" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">КНИГИ</button>
+          <button data-filter="ПРОЕКТЫ" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">ПРОЕКТЫ</button>
+          <button data-filter="ЖИЗНЬ" class="filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase bg-ink text-paper cursor-pointer">ЖИЗНЬ</button>
+        </div>
+      </div>
+
+      <ul id="task-list" class="mt-5 space-y-3.5"></ul>
+
+      <div id="empty-msg" class="hidden py-10 text-center">
+        <span class="clip-fracture inline-block bg-ink text-paper font-stamp text-sm px-5 py-3 -rotate-2">
+          ПУСТОЙ ОТТИСК
+        </span>
+      </div>
+    </section>
+
+    <!-- РАЗВОРОТ 3: ЧЕРНОВИК / ОБРЫВКИ МЫСЛЕЙ -->
+    <section class="relative flex flex-col md:flex-row items-stretch gap-5 md:gap-0 mb-8">
+      <div class="sheet sheet-red rot-notes clip-torn-b bg-crimson text-paper p-5 sm:p-7 md:w-[68%] z-20">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">
+            ЧЕРНОВИК / ОБРЫВКИ МЫСЛЕЙ
+          </h2>
+          <button id="save-notes-btn" type="button"
+            class="clip-window bg-ink hover:bg-paper hover:text-ink text-paper text-xs font-bold uppercase px-3.5 py-1.5 cursor-pointer transition-colors">
+            СОХРАНИТЬ
+          </button>
+        </div>
+        <textarea id="notes-area" rows="5"
+          placeholder="Фрагменты, цитаты, обрывки фраз, штрихи…"
+          class="ink-field clip-window w-full p-3.5 text-sm font-mono leading-relaxed resize-y"></textarea>
+      </div>
+
+      <div class="sheet rot-footer clip-fracture bg-ink text-paper p-5 sm:p-6 md:w-[36%] md:-ml-6 md:mt-5 z-10 flex flex-col justify-between gap-4">
+        <div>
+          <div class="font-stamp text-crimson text-lg">@imxxvv</div>
+          <p class="text-xs text-paper/80 mt-2 leading-relaxed">
+            мой декаданс - моё право
+          </p>
+        </div>
+        <button id="reset-btn" type="button"
+          class="clip-window bg-paper text-ink hover:bg-crimson hover:text-paper text-xs font-bold uppercase py-2 px-3 cursor-pointer transition-colors">
+          ВЕРНУТЬ БАЗОВЫЕ ДЕЛА
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const KEY_TASKS = 'imxxvv_archaic_tasks_v2';
+    const KEY_NOTES = 'imxxvv_archaic_notes_v2';
+
+    const SEED_TASKS = [
+      { id: '1', title: 'МФТИ', tag: 'МФТИ', done: false, tilt: -1.4 },
+      { id: '2', title: 'дочитать Кнута Гамсуна "Голод"', tag: 'КНИГИ', done: false, tilt: 1.8 },
+      { id: '3', title: 'довести до ума проекты', tag: 'ПРОЕКТЫ', done: false, tilt: -0.9 },
+      { id: '4', title: 'сварить крепкий кофе и проветрить комнату', tag: 'ЖИЗНЬ', done: true, tilt: 2.1 },
+      { id: '5', title: 'перенести наброски со стола в папку', tag: 'ПРОЕКТЫ', done: false, tilt: -1.9 }
+    ];
+
+    let tasks = [];
+    let activeFilter = 'ALL';
+
+    const els = {
+      list: document.getElementById('task-list'),
+      empty: document.getElementById('empty-msg'),
+      form: document.getElementById('task-form'),
+      title: document.getElementById('task-title'),
+      tag: document.getElementById('task-tag'),
+      filters: document.getElementById('filters'),
+      countAll: document.getElementById('count-all'),
+      countDone: document.getElementById('count-done'),
+      notes: document.getElementById('notes-area'),
+      saveNotes: document.getElementById('save-notes-btn'),
+      shuffle: document.getElementById('shuffle-btn'),
+      reset: document.getElementById('reset-btn'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 1800);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function load() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEY_TASKS));
+        tasks = Array.isArray(raw) && raw.length ? raw : SEED_TASKS.map(t => ({ ...t }));
+        const savedNotes = localStorage.getItem(KEY_NOTES);
+        els.notes.value = savedNotes !== null
+          ? savedNotes
+          : 'дочитать Кнута Гамсуна "Голод"\nМФТИ';
+      } catch (_) {
+        tasks = SEED_TASKS.map(t => ({ ...t }));
+      }
+    }
+
+    function saveTasks() {
+      try { localStorage.setItem(KEY_TASKS, JSON.stringify(tasks)); } catch (_) {}
+    }
+
+    function saveNotes() {
+      try {
+        localStorage.setItem(KEY_NOTES, els.notes.value);
+        showToast('Черновик впечатан');
+      } catch (_) {}
+    }
+
+    function render() {
+      els.countAll.textContent = tasks.length;
+      els.countDone.textContent = tasks.filter(t => t.done).length;
+
+      const filtered = tasks.filter(t => {
+        if (activeFilter === 'ALL') return true;
+        if (activeFilter === 'OPEN') return !t.done;
+        if (activeFilter === 'DONE') return t.done;
+        return t.tag === activeFilter;
+      });
+
+      if (!filtered.length) {
+        els.list.innerHTML = '';
+        els.empty.classList.remove('hidden');
+        return;
+      }
+
+      els.empty.classList.add('hidden');
+      const clips = ['clip-torn-a', 'clip-torn-b', 'clip-fracture'];
+
+      els.list.innerHTML = filtered.map((t, i) => {
+        const clip = clips[i % clips.length];
+        const tilt = typeof t.tilt === 'number' ? t.tilt : ((i % 2 === 0 ? -1 : 1) * 1.4);
+        const bg = t.done ? 'bg-[#e6e6e6]' : 'bg-paper';
+        return `
+          <li class="sheet ${clip} ${bg} border-[2px] border-ink px-4 py-3.5 flex items-center justify-between gap-3" style="transform: rotate(${tilt}deg);">
+            <label class="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer">
+              <input type="checkbox" class="ink-check" data-id="${escapeHtml(t.id)}" ${t.done ? 'checked' : ''} />
+              <span class="font-display text-xl sm:text-2xl font-bold tracking-tight break-words ${t.done ? 'stamped-done' : 'text-ink'}">
+                ${escapeHtml(t.title)}
+              </span>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="clip-window ${t.done ? 'bg-ink' : 'bg-crimson'} text-paper text-[10px] font-bold uppercase px-2.5 py-1">
+                ${escapeHtml(t.tag)}
+              </span>
+              <button type="button" data-del="${escapeHtml(t.id)}" aria-label="Удалить"
+                class="clip-window bg-ink hover:bg-crimson text-paper text-xs font-bold px-2.5 py-1 cursor-pointer transition-colors">
+                ✕
+              </button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function randDeg(min, max) {
+      return (Math.random() * (max - min) + min).toFixed(1) + 'deg';
+    }
+
+    function shuffleSpread() {
+      const root = document.documentElement.style;
+      root.setProperty('--rot-hero', randDeg(-2.5, 2.4));
+      root.setProperty('--rot-form', randDeg(-2.4, 2.8));
+      root.setProperty('--rot-art', randDeg(-2.8, 2.2));
+      root.setProperty('--rot-board', randDeg(-1.6, 1.8));
+      root.setProperty('--rot-notes', randDeg(-2.5, 2.2));
+      root.setProperty('--rot-footer', randDeg(-2.2, 2.6));
+      root.setProperty('--accent-shift', randDeg(-12, 12));
+
+      tasks = tasks.map(t => ({
+        ...t,
+        tilt: Number((Math.random() * 4.4 - 2.2).toFixed(1))
+      }));
+      saveTasks();
+      render();
+      showToast('Разворот перетасован');
+    }
+
+    els.form.addEventListener('submit', e => {
+      e.preventDefault();
+      const title = els.title.value.trim();
+      if (!title) return;
+      tasks.unshift({
+        id: String(Date.now()),
+        title,
+        tag: els.tag.value,
+        done: false,
+        tilt: Number((Math.random() * 4 - 2).toFixed(1))
+      });
+      saveTasks();
+      els.title.value = '';
+      render();
+      showToast('Задача добавлена');
+    });
+
+    els.list.addEventListener('change', e => {
+      const cb = e.target.closest('input[data-id]');
+      if (!cb) return;
+      const item = tasks.find(t => t.id === cb.dataset.id);
+      if (!item) return;
+      item.done = cb.checked;
+      saveTasks();
+      render();
+      showToast(item.done ? 'Вычеркнуто тушью' : 'Возвращено на лист');
+    });
+
+    els.list.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-del]');
+      if (!btn) return;
+      tasks = tasks.filter(t => t.id !== btn.dataset.del);
+      saveTasks();
+      render();
+      showToast('Снято с листа');
+    });
+
+    els.filters.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-filter]');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      els.filters.querySelectorAll('.filter-pill').forEach(p => {
+        const active = p.dataset.filter === activeFilter;
+        p.className = `filter-pill clip-window px-3 py-1.5 text-xs font-bold uppercase cursor-pointer ${active ? 'bg-crimson text-paper' : 'bg-ink text-paper'}`;
+      });
+      render();
+    });
+
+    document.querySelectorAll('.engraving-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        const stamp = tile.dataset.stamp;
+        if (!stamp) return;
+        const line = `[${stamp} · @imxxvv] `;
+        els.notes.value = els.notes.value ? `${els.notes.value}\n${line}` : line;
+        saveNotes();
+      });
+    });
+
+    els.saveNotes.addEventListener('click', saveNotes);
+    els.shuffle.addEventListener('click', shuffleSpread);
+    els.reset.addEventListener('click', () => {
+      tasks = SEED_TASKS.map(t => ({ ...t }));
+      saveTasks();
+      render();
+      showToast('Базовые дела восстановлены');
+    });
+
+    load();
+    render();
+  </script>
+</body>
+</html>
